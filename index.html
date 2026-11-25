@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="六件事">
+<meta name="theme-color" content="#ece7df">
+<title>六件事清單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, calm, a little hand-drawn — a notebook you talk to before bed
+   IDEA: the paper "明天" notepad with six ruled lines, sticky word-chips around it
+   PICTURE: the notepad itself, large, at the top of step 2; the current task card in step 4
+   COLOUR and TYPE: warm paper grey ground, black ink outlines, one orange accent; Noto Sans TC 900/700
+   LAYOUT: one column, step pills on top, one panel at a time, thumb-sized buttons */
+:root{color-scheme:light dark;
+--bg:light-dark(#ece7df,#191816);--paper:light-dark(#f8f6f2,#24221f);--ink:light-dark(#1c1b19,#f1ede6);
+--mute:light-dark(#8f8a82,#8a857d);--line:light-dark(#d3cdc4,#3b3834);--acc:#f0642a;--urg:light-dark(#2f6fd6,#6fa0f0);--want:light-dark(#2f8f57,#6cc08a);--inv:light-dark(#fff,#1c1b19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;
+ padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(16px,env(safe-area-inset-left));max-width:600px;margin:0 auto;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.steps{display:flex;gap:6px}
+.steps button{width:40px;height:40px;border-radius:50%;border:2.5px solid var(--ink);background:transparent;font-weight:900;font-size:16px}
+.steps button.on{background:var(--ink);color:var(--inv)}
+.pill{background:var(--ink);color:var(--inv);border-radius:999px;padding:7px 16px;font-weight:900;font-size:16px;line-height:1.3}
+h1{font-size:34px;line-height:1.1;margin:14px 0 6px;font-weight:900;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.panel{display:none}.panel.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.panel.on{animation:none}}
+textarea{width:100%;min-height:120px;border:2.5px solid var(--ink);border-radius:14px;background:var(--paper);padding:14px;font-size:17px;resize:vertical}
+.row2{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.tb{border:0;background:transparent;text-align:left;padding:4px 0;min-height:44px;font-size:16px;cursor:pointer}
+.item .handle{width:36px;margin-left:-8px}
+.item.target{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.item.ghosted{opacity:.3}
+.ghost{box-shadow:0 12px 28px rgba(0,0,0,.22);transform:rotate(-1.5deg);opacity:.95}
+.item.picked{border-color:var(--acc);background:light-dark(#fde9df,#3a2a22)}
+.ein{flex:1;width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;background:transparent;padding:0 10px;font-size:16px}
+.ein.big{font-weight:700;border-color:var(--ink);font-size:17px}
+#edSteps .sub-i{margin-bottom:6px}
+.btn{min-height:48px;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);padding:0 18px;font-weight:900;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.dark{background:var(--ink);color:var(--inv)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.grow{flex:1}
+.btn.sm{min-height:40px;font-size:14px;padding:0 14px}
+.hint{font-size:14px;color:var(--mute);margin:8px 2px 0}
+.list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+.item{flex-wrap:wrap;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:10px 10px 10px 14px;display:flex;align-items:center;gap:8px}
+.item .t{flex:1;font-weight:700;overflow-wrap:anywhere}
+@media(max-width:440px){.item .t{flex-basis:calc(100% - 40px)}.item .x{margin-left:auto}}
+.item .t small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.tag{min-height:36px;min-width:44px;border-radius:999px;border:2px solid var(--line);background:transparent;font-size:13px;font-weight:700;color:var(--mute);padding:0 10px}
+.tag.imp.on{border-color:var(--acc);color:var(--acc)}
+.tag.urg.on{border-color:var(--urg);color:var(--urg)}
+.tag.want.on{border-color:var(--want);color:var(--want)}
+.x{width:40px;height:40px;border:0;background:transparent;font-size:22px;color:var(--mute);border-radius:50%}
+.empty{text-align:center;color:var(--mute);padding:28px 12px;border:2px dashed var(--line);border-radius:14px;margin-top:18px}
+/* notepad */
+.note{background:var(--paper);border:3px solid var(--ink);border-radius:8px;padding:14px 18px 8px;box-shadow:6px 6px 0 var(--line)}
+.note h2{text-align:center;margin:0 0 4px;font-size:22px;font-weight:900}
+.slot{display:flex;align-items:center;gap:10px;min-height:50px;border-bottom:1.5px solid var(--line)}
+.slot:last-child{border-bottom:0}
+.slot b{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-size:13px;flex:none}
+.slot button{flex:1;text-align:left;border:0;background:transparent;font-weight:700;font-size:16px;min-height:44px;padding:0}
+.slot .ph{color:var(--line);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;justify-content:center}
+.chip{border:2px solid var(--ink);border-radius:999px;background:var(--paper);padding:8px 14px;font-weight:700;font-size:15px;min-height:42px;display:inline-flex;align-items:center;gap:6px}
+.chip.used{border-color:var(--line);color:var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.dot.i{background:var(--acc)}.dot.u{background:var(--urg)}.dot.w{background:var(--want)}
+.motto{text-align:center;font-weight:900;font-size:18px;margin:20px 0 4px}
+.legend{display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--mute);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+/* order */
+.row{background:var(--paper);border:2px solid var(--ink);border-radius:14px;margin-bottom:10px}
+.row.drag{opacity:.85;box-shadow:0 10px 24px rgba(0,0,0,.18);transform:scale(1.02)}
+.rh{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 4px}
+.handle{width:44px;height:44px;border:0;background:transparent;font-size:22px;touch-action:none;color:var(--mute);cursor:grab}
+.rh .n{font-weight:900;width:22px}
+.rh .t{flex:1;font-weight:700;overflow-wrap:anywhere}
+.mini{width:40px;height:40px;border:0;background:transparent;font-size:18px;border-radius:50%}
+.subs{padding:0 14px 12px 56px;display:none}
+.row.open .subs{display:block}
+.sub-i{display:flex;align-items:center;gap:6px;font-size:15px;min-height:36px}
+.sub-i span{flex:1}
+.addsub{display:flex;gap:6px;margin-top:6px}
+.addsub input{flex:1;min-height:42px;border:2px solid var(--line);border-radius:10px;background:transparent;padding:0 10px;font-size:16px}
+/* do */
+.now{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:22px 20px;box-shadow:6px 6px 0 var(--acc)}
+.now .lab{font-size:14px;font-weight:900;color:var(--acc)}
+.now .big{font-size:30px;line-height:1.2;font-weight:900;margin:6px 0 14px;overflow-wrap:anywhere}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;border:0;background:transparent;width:100%;text-align:left;padding:0}
+.box{width:24px;height:24px;border:2.5px solid var(--ink);border-radius:6px;flex:none;display:grid;place-items:center;font-size:15px;font-weight:900}
+.check.d span{text-decoration:line-through;color:var(--mute)}
+.prog{display:flex;gap:6px;margin:18px 0}
+.prog i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.prog i.d{background:var(--ink)}.prog i.c{background:var(--acc)}
+.done-l{list-style:none;padding:0;margin:0}
+.done-l li{padding:8px 0;border-bottom:1.5px solid var(--line);display:flex;gap:10px}
+.done-l li.d{color:var(--mute);text-decoration:line-through}
+footer{margin-top:36px;padding-top:16px;border-top:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);background:var(--ink);color:var(--inv);padding:12px 18px;border-radius:999px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;font-size:15px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+dialog{border:3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);width:min(92vw,520px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog textarea{min-height:140px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="steps" id="steps">
+    <button data-s="1" aria-label="第一步">1</button><button data-s="2" aria-label="第二步">2</button>
+    <button data-s="3" aria-label="第三步">3</button><button data-s="4" aria-label="第四步">4</button>
+  </div>
+  <div class="pill" id="stepName">倒出來</div>
+</header>
+
+<section class="panel" id="p1">
+  <h1>先把腦袋裡的事全倒出來</h1>
+  <p class="sub">用講的最快：點手機鍵盤上的麥克風，一口氣講完。用逗號、頓號或換行分開，會自動拆成一件一件。</p>
+  <textarea id="inbox" placeholder="例如：繳卡費、回朋友訊息、寫報告，預約牙醫，買貓砂"></textarea>
+  <div class="row2">
+    <button class="btn dark grow" id="addBtn">加入清單</button>
+  </div>
+  <p class="hint">也可以把 Claude 幫你整理好的回覆整段貼進來，象限和小步驟會自動帶入。</p>
+  <div class="row2" id="p1tools"></div>
+  <ul class="list" id="pool"></ul>
+  <div class="row2" id="p1next"></div>
+</section>
+
+<section class="panel" id="p2">
+  <h1>只挑六件，放進明天</h1>
+  <p class="sub">點下面的事放進本子，點本子上的事把它拿出來。</p>
+  <div class="note"><h2>明天</h2><div id="slots"></div></div>
+  <p class="motto">只能寫六件，你就被逼著選。</p>
+  <div class="legend"><span><i class="dot i"></i>重要</span><span><i class="dot u"></i>緊急</span><span><i class="dot w"></i>想做</span></div>
+  <p class="hint" style="text-align:center">自動補滿時，會固定留一格給「想做」的事，長遠的目標才不會一直被擠掉。</p>
+  <div class="chips" id="chips"></div>
+  <div class="row2"><button class="btn grow" id="autoPick">依象限自動補滿</button><button class="btn dark grow" data-go="3">下一步：排順序</button></div>
+</section>
+
+<section class="panel" id="p3">
+  <h1>排順序：最重要的放第一</h1>
+  <p class="sub">按住 ⠿ 上下拖曳。點 ＋ 可以把一件事拆成小動作。</p>
+  <div id="order"></div>
+  <div class="row2"><button class="btn dark grow" data-go="4">好了，明天就照這個做</button></div>
+</section>
+
+<section class="panel" id="p4">
+  <div id="doWrap"></div>
+</section>
+
+<footer>
+  <button class="btn sm" id="askClaude">請 Claude 幫我整理</button>
+  <button class="btn sm" id="backup">備份／還原</button>
+</footer>
+
+<dialog id="dlg">
+  <h3 style="margin:0 0 8px">備份／還原</h3>
+  <p class="hint" style="margin:0 0 10px">資料只存在這支手機的瀏覽器裡。複製下面這段存到備忘錄；要還原時貼回來再按「還原」。</p>
+  <textarea id="bk"></textarea>
+  <div class="row2"><button class="btn sm" id="bkCopy">複製</button><button class="btn sm" id="bkLoad">還原</button><button class="btn sm dark" id="bkClose">關閉</button></div>
+</dialog>
+<dialog id="ed">
+  <h3 style="margin:0 0 8px">編輯</h3>
+  <input id="edName" class="ein big" aria-label="事項名稱">
+  <p class="hint" style="margin:12px 0 6px">小動作／一起處理的項目（做的時候可以一項一項打勾）</p>
+  <div id="edSteps"></div>
+  <form id="edAdd" class="addsub"><input placeholder="再加一項…" aria-label="新增一項"><button class="btn sm">加</button></form>
+  <div class="row2" style="margin-top:14px"><button class="btn sm" id="edSplit">拆開成各自一件</button><button class="btn sm" id="edDel">刪除</button></div>
+  <div class="row2"><button class="btn sm grow" id="edCancel">取消</button><button class="btn sm dark grow" id="edSave">儲存</button></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+{
+const KEY='ivylee.v1', NAMES={1:'倒出來',2:'選六件',3:'排順序',4:'一件一件做'};
+let S={items:[],plan:[],step:1,doneTotal:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId=id=>S.items.find(i=>i.id===id);
+const rank=i=>(i.imp&&i.urg)?0:i.imp?1:i.urg?2:i.want?3:4;
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
+
+function parse(raw){
+  const out=[];
+  raw.split(/\n+/).forEach(line=>{
+    line=line.trim().replace(/^(\d+[.、)）]|[-*•])\s*/,'');
+    if(!line)return;
+    const parts=(/[:：]/.test(line)||/^[\[【]/.test(line))?[line]:line.split(/[，,、;；。]|然後|還有/);
+    parts.forEach(p=>{
+      p=p.trim();if(!p)return;
+      let imp=false,urg=false,want=false,steps=[];
+      const m=p.match(/^[\[【](.*?)[\]】]\s*/);
+      if(m){imp=/重要/.test(m[1]);urg=/緊急/.test(m[1]);want=/想做/.test(m[1]);p=p.slice(m[0].length)}
+      const c=p.match(/^(.*?)[:：](.*)$/);
+      if(c){p=c[1].trim();steps=c[2].split(/[／\/→>]/).map(s=>s.trim()).filter(Boolean).map(t=>({id:uid(),t,d:false}))}
+      if(p)out.push({text:p,imp,urg,want,steps,tagged:!!m});
+    });
+  });
+  return out;
+}
+function addRaw(raw){
+  const got=parse(raw);if(!got.length)return 0;
+  got.forEach(g=>{
+    const old=S.items.find(i=>i.text===g.text);
+    if(old){if(g.tagged){old.imp=g.imp;old.urg=g.urg;old.want=g.want}if(g.steps.length)old.steps=g.steps}
+    else S.items.push({id:uid(),text:g.text,imp:g.imp,urg:g.urg,want:g.want,steps:g.steps,done:false});
+  });
+  save();render();return got.length;
+}
+
+function go(n){S.step=n;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+
+function render(){
+  S.plan=S.plan.filter(byId);
+  document.querySelectorAll('#steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===S.step));
+  $('stepName').textContent=NAMES[S.step];
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p'+S.step));
+  // step 1
+  $('pool').innerHTML=S.items.length?S.items.map(i=>`
+    <li class="item ${mergeMode&&sel.has(i.id)?'picked':''}" data-id="${i.id}">${mergeMode?'':'<button class="handle h1" aria-label="拖到另一件上合併">⠿</button>'}
+    <button class="t tb" data-${mergeMode?'sel':'edit'}="${i.id}">${esc(i.text)}${i.steps.length?`<small>${i.group?esc(i.steps.map(x=>x.t).join('、')):i.steps.length+' 個小動作'}</small>`:''}</button>
+    <button class="tag imp ${i.imp?'on':''}" data-imp="${i.id}">重要</button>
+    <button class="tag urg ${i.urg?'on':''}" data-urg="${i.id}">緊急</button>
+    <button class="tag want ${i.want?'on':''}" data-want="${i.id}">想做</button>
+    <button class="x" data-del="${i.id}" aria-label="刪除">×</button></li>`).join('')
+    :'';
+  $('p1next').innerHTML=S.items.length?`<button class="btn dark grow" data-go="2">下一步：挑六件（共 ${S.items.length} 件）</button>`:`<div class="empty" style="flex:1">清單是空的。睡前花兩分鐘，把明天想到的事都講出來。</div>`;
+  $('p1tools').innerHTML=S.items.length<2?'':mergeMode
+    ?`<button class="btn sm acc" id="mmGo">合併選取的 ${sel.size} 件</button><button class="btn sm" id="mm">取消</button><span class="hint" style="margin:0">點要合併的事</span>`
+    :`<button class="btn sm" id="mm">多選合併</button><span class="hint" style="margin:0">或按住 ⠿ 拖到另一件上｜點文字可修改</span>`;
+  bindMerge();
+  // step 2
+  $('slots').innerHTML=Array.from({length:6},(_,k)=>{const it=byId(S.plan[k]);
+    return `<div class="slot"><b>${k+1}</b>${it?`<button data-unpick="${it.id}">${esc(it.text)}</button>`:`<button class="ph" disabled>　</button>`}</div>`}).join('');
+  const pool=[...S.items].sort((a,b)=>rank(a)-rank(b));
+  $('chips').innerHTML=pool.length?pool.map(i=>{const used=S.plan.includes(i.id);
+    return `<button class="chip ${used?'used':''}" data-pick="${i.id}" ${used?'aria-pressed="true"':''}>${i.imp?'<i class="dot i"></i>':''}${i.urg?'<i class="dot u"></i>':''}${i.want?'<i class="dot w"></i>':''}${esc(i.text)}</button>`}).join('')
+    :`<div class="empty" style="width:100%">還沒有事項，回到 ① 先倒出來。</div>`;
+  // step 3
+  $('order').innerHTML=S.plan.length?S.plan.map((id,k)=>{const i=byId(id);return `
+    <div class="row" data-id="${id}">
+      <div class="rh"><button class="handle" aria-label="拖曳排序">⠿</button><span class="n">${k+1}</span>
+        <button class="t tb" data-edit="${id}" style="font-weight:700">${esc(i.text)}${i.steps.length?` <small style="color:var(--mute);font-weight:400">· ${i.steps.length} 項</small>`:''}</button>
+        <button class="mini" data-up="${id}" aria-label="往上">↑</button><button class="mini" data-tog="${id}" aria-label="小動作">＋</button></div>
+      <div class="subs">${i.steps.map(s=>`<div class="sub-i"><span>・${esc(s.t)}</span><button class="x" data-dels="${id}:${s.id}" aria-label="刪除小動作">×</button></div>`).join('')}
+        <form class="addsub" data-adds="${id}"><input placeholder="下一個小動作是…" aria-label="新增小動作"><button class="btn sm">加</button></form></div>
+    </div>`}).join(''):`<div class="empty">本子上還沒有事，先回 ② 挑。</div>`;
+  bindDrag();
+  // step 4
+  renderDo();
+}
+
+function renderDo(){
+  const plan=S.plan.map(byId);
+  const cur=plan.find(i=>!i.done);
+  const doneN=plan.filter(i=>i.done).length;
+  let h=`<h1>${cur?'現在只做這一件':plan.length?'今天的六件，做完了':'今天還沒有清單'}</h1>`;
+  if(plan.length)h+=`<div class="prog">${plan.map(i=>`<i class="${i.done?'d':i===cur?'c':''}"></i>`).join('')}</div>`;
+  if(cur){
+    h+=`<div class="now"><div class="lab">第 ${plan.indexOf(cur)+1} 件</div><div class="big">${esc(cur.text)}</div>
+      ${cur.steps.map(s=>`<button class="check ${s.d?'d':''}" data-chk="${cur.id}:${s.id}"><i class="box">${s.d?'✓':''}</i><span>${esc(s.t)}</span></button>`).join('')}
+      <div class="row2"><button class="btn acc grow" data-fin="${cur.id}">完成，下一件</button></div></div>
+      <p class="hint">不要跳著做。這件沒完成，就不看下一件。</p>`;
+  }else if(plan.length){
+    h+=`<p class="sub">很好。按下收工，做完的會歸檔，沒做完的自動留到明天。</p>`;
+  }else{
+    h+=`<p class="sub">回到 ① 把事情倒出來，挑六件，排好順序。</p><button class="btn dark" data-go="1">去 ①</button>`;
+  }
+  if(plan.length){
+    h+=`<h3 style="margin:26px 0 6px">今天的清單</h3><ul class="done-l">${plan.map((i,k)=>`<li class="${i.done?'d':''}"><b>${k+1}</b>${esc(i.text)}</li>`).join('')}</ul>
+    <div class="row2" style="margin-top:16px"><button class="btn dark grow" id="close">收工：沒做完的留到明天</button></div>`;
+  }
+  h+=`<p class="hint" style="margin-top:14px">用這個方法累計完成：<b>${S.doneTotal}</b> 件</p>`;
+  $('doWrap').innerHTML=h;
+}
+
+function bindDrag(){
+  const list=$('order');
+  list.querySelectorAll('.handle').forEach(hd=>{
+    hd.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      const row=hd.closest('.row');row.classList.add('drag');
+      try{hd.setPointerCapture(e.pointerId)}catch(_){}
+      const move=ev=>{
+        const rows=[...list.querySelectorAll('.row:not(.drag)')];let before=null;
+        for(const r of rows){const b=r.getBoundingClientRect();if(ev.clientY<b.top+b.height/2){before=r;break}}
+        before?list.insertBefore(row,before):list.appendChild(row);
+      };
+      const up=()=>{hd.removeEventListener('pointermove',move);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);
+        row.classList.remove('drag');S.plan=[...list.querySelectorAll('.row')].map(r=>r.dataset.id);save();render()};
+      hd.addEventListener('pointermove',move);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+    });
+  });
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const d=t.dataset;
+  if(d.edit){openEdit(d.edit);return}
+  if(d.sel){sel.has(d.sel)?sel.delete(d.sel):sel.add(d.sel);render();return}
+  if(d.edel!==undefined){edSteps.splice(+d.edel,1);drawEd();return}
+  if(t.id==='mm'){mergeMode=!mergeMode;sel.clear();render();return}
+  if(t.id==='mmGo'){const ids=S.items.filter(i=>sel.has(i.id)).map(i=>i.id);if(ids.length<2){toast('至少選兩件');return}
+    mergeMode=false;sel.clear();merge(ids.slice(1),ids[0]);return}
+  if(t.id==='edCancel'){$('ed').close();return}
+  if(t.id==='edSave'){const i=byId(edId);const n=$('edName').value.trim();if(n)i.text=n;
+    i.steps=edSteps.filter(x=>x.t.trim()).map(x=>({...x,t:x.t.trim()}));if(i.steps.length<2)i.group=false;
+    save();render();$('ed').close();return}
+  if(t.id==='edDel'){S.items=S.items.filter(i=>i.id!==edId);save();render();$('ed').close();toast('已刪除');return}
+  if(t.id==='edSplit'){const i=byId(edId),k=S.items.indexOf(i);
+    const parts=edSteps.filter(x=>x.t.trim()).map(x=>({id:uid(),text:x.t.trim(),imp:i.imp,urg:i.urg,want:i.want,steps:[],done:false}));
+    if(parts.length<2){toast('至少要有兩項才能拆開');return}
+    S.items.splice(k,1,...parts);S.plan=S.plan.filter(x=>x!==i.id);save();render();$('ed').close();toast(`拆成 ${parts.length} 件`);return}
+  if(d.s)return go(+d.s);
+  if(d.go)return go(+d.go);
+  if(d.imp){const i=byId(d.imp);i.imp=!i.imp}
+  else if(d.urg){const i=byId(d.urg);i.urg=!i.urg}
+  else if(d.want){const i=byId(d.want);i.want=!i.want}
+  else if(d.del){S.items=S.items.filter(i=>i.id!==d.del)}
+  else if(d.pick){if(S.plan.includes(d.pick))S.plan=S.plan.filter(x=>x!==d.pick);
+    else if(S.plan.length>=6){toast('本子滿了，只能六件。先拿掉一件再放。');return}
+    else S.plan.push(d.pick)}
+  else if(d.unpick){S.plan=S.plan.filter(x=>x!==d.unpick)}
+  else if(d.up){const k=S.plan.indexOf(d.up);if(k>0){S.plan.splice(k,1);S.plan.splice(k-1,0,d.up)}}
+  else if(d.tog){t.closest('.row').classList.toggle('open');return}
+  else if(d.dels){const[a,b]=d.dels.split(':');const i=byId(a);i.steps=i.steps.filter(s=>s.id!==b);save();render();document.querySelector(`.row[data-id="${a}"]`)?.classList.add('open');return}
+  else if(d.chk){const[a,b]=d.chk.split(':');const s=byId(a).steps.find(s=>s.id===b);s.d=!s.d}
+  else if(d.fin){byId(d.fin).done=true;toast('完成一件 ✓')}
+  else if(t.id==='close'){
+    const fin=S.items.filter(i=>i.done&&S.plan.includes(i.id));
+    S.doneTotal+=fin.length;
+    S.items=S.items.filter(i=>!i.done);
+    S.plan=S.plan.filter(byId);
+    S.step=1;toast(`收工！完成 ${fin.length} 件，其餘留到明天`);
+  }
+  else return;
+  save();render();
+});
+
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-adds]');if(!f)return;e.preventDefault();
+  const inp=f.querySelector('input');const v=inp.value.trim();if(!v)return;
+  const id=f.dataset.adds;byId(id).steps.push({id:uid(),t:v,d:false});save();render();
+  const row=document.querySelector(`.row[data-id="${id}"]`);row?.classList.add('open');row?.querySelector('input')?.focus();
+});
+
+let mergeMode=false;const sel=new Set();let edId=null,edSteps=[];
+function openEdit(id,selectName){const i=byId(id);if(!i)return;edId=id;edSteps=i.steps.map(x=>({...x}));$('edName').value=i.text;drawEd();$('ed').showModal();
+  if(selectName){$('edName').focus();$('edName').select()}}
+function drawEd(){$('edSteps').innerHTML=edSteps.map((x,k)=>`<div class="sub-i"><input class="ein" data-ek="${k}" value="${esc(x.t)}" aria-label="第 ${k+1} 項"><button class="x" data-edel="${k}" aria-label="刪除這項">×</button></div>`).join('');
+  $('edSplit').hidden=edSteps.length<2}
+$('edSteps').addEventListener('input',e=>{const k=e.target.dataset.ek;if(k!==undefined)edSteps[+k].t=e.target.value});
+$('edAdd').addEventListener('submit',e=>{e.preventDefault();const inp=e.target.querySelector('input');const v=inp.value.trim();if(!v)return;
+  edSteps.push({id:uid(),t:v,d:false});inp.value='';drawEd();inp.focus()});
+function merge(srcIds,tgtId){
+  const t=byId(tgtId);const srcs=srcIds.map(byId).filter(x=>x&&x!==t);if(!t||!srcs.length)return;
+  const toSteps=i=>i.group?i.steps.map(x=>({...x})):[{id:uid(),t:i.text,d:false},...i.steps.map(x=>({...x,t:i.text+'－'+x.t}))];
+  const wasGroup=t.group;
+  t.steps=toSteps(t).concat(...srcs.map(toSteps));t.group=true;
+  srcs.forEach(x=>{t.imp=t.imp||x.imp;t.urg=t.urg||x.urg;t.want=t.want||x.want});
+  if(!wasGroup)t.text='一起處理：'+t.steps.map(x=>x.t).slice(0,3).join('、')+(t.steps.length>3?'…':'');
+  const firstPlan=S.plan.findIndex(id=>srcs.some(x=>x.id===id));
+  if(firstPlan>-1&&!S.plan.includes(t.id))S.plan[firstPlan]=t.id;
+  S.plan=S.plan.filter((id,k,a)=>!srcs.some(x=>x.id===id)&&a.indexOf(id)===k);
+  S.items=S.items.filter(i=>!srcs.includes(i));
+  save();render();openEdit(t.id,true);toast('已合併，幫它取個名字吧');
+}
+function bindMerge(){
+  document.querySelectorAll('#pool .h1').forEach(hd=>hd.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    const li=hd.closest('.item'),r=li.getBoundingClientRect(),dy=e.clientY-r.top;
+    const g=li.cloneNode(true);g.classList.add('ghost');
+    Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',pointerEvents:'none',zIndex:50,margin:0});
+    document.body.appendChild(g);li.classList.add('ghosted');
+    try{hd.setPointerCapture(e.pointerId)}catch(_){}
+    let tgt=null;
+    const move=ev=>{g.style.top=(ev.clientY-dy)+'px';
+      if(ev.clientY<70)window.scrollBy(0,-14);else if(ev.clientY>innerHeight-70)window.scrollBy(0,14);
+      const el=document.elementFromPoint(ev.clientX,ev.clientY);const n=el&&el.closest('#pool .item');const nt=n&&n!==li?n:null;
+      if(nt!==tgt){tgt&&tgt.classList.remove('target');tgt=nt;tgt&&tgt.classList.add('target')}};
+    const up=()=>{hd.removeEventListener('pointermove',move);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);
+      g.remove();li.classList.remove('ghosted');if(tgt){tgt.classList.remove('target');merge([li.dataset.id],tgt.dataset.id)}};
+    hd.addEventListener('pointermove',move);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+  }));
+}
+$('addBtn').addEventListener('click',()=>{const n=addRaw($('inbox').value);if(n){$('inbox').value='';toast(`加入 ${n} 件`)}else toast('先講或打幾件事')});
+
+$('autoPick').addEventListener('click',()=>{
+  const rest=S.items.filter(i=>!S.plan.includes(i.id)).sort((a,b)=>rank(a)-rank(b));
+  const hasWant=S.plan.some(id=>byId(id).want);
+  const w=hasWant?null:rest.find(i=>i.want);
+  const room=6-S.plan.length-(w?1:0);
+  rest.filter(i=>i!==w).slice(0,Math.max(0,room)).forEach(i=>S.plan.push(i.id));
+  if(w&&S.plan.length<6)S.plan.push(w.id);
+  save();render();
+});
+
+$('askClaude').addEventListener('click',async()=>{
+  const left=S.items.map(i=>`- ${i.text}${i.imp||i.urg||i.want?`（我標了：${[i.imp&&'重要',i.urg&&'緊急',i.want&&'想做'].filter(Boolean).join('、')}）`:''}`).join('\n')||'- （還沒寫）';
+  const p=`我用艾維李法管理待辦。以下是我腦袋倒出來的事：\n${left}\n\n請幫我：\n1. 用「重要／緊急」四象限分類；另外，自我成長、自由業目標這類不急但長遠想做的事，請標成「想做」\n2. 建議明天最該做的六件並排好順序，六件裡至少留一件「想做」的事\n3. 把每一件拆成 2～4 個很小、馬上能開始的動作\n\n最後請把結果整理成下面這個格式，每行一件、照你建議的順序，方便我貼回清單：\n[重要緊急] 任務名稱：小動作1／小動作2／小動作3\n（標籤只用：重要緊急、重要、緊急、想做、其他）`;
+  try{await navigator.clipboard.writeText(p);toast('已複製，貼到 Claude 對話裡')}
+  catch(_){$('bk').value=p;$('dlg').showModal();toast('請手動複製這段')}
+});
+
+$('backup').addEventListener('click',()=>{$('bk').value=JSON.stringify(S);$('dlg').showModal()});
+$('bkCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('bk').value);toast('已複製')}catch(_){$('bk').select();toast('請長按全選複製')}});
+$('bkLoad').addEventListener('click',()=>{try{const o=JSON.parse($('bk').value);if(!Array.isArray(o.items))throw 0;S=Object.assign({items:[],plan:[],step:1,doneTotal:0},o);save();render();$('dlg').close();toast('已還原')}catch(_){toast('格式不對，沒有還原')}});
+$('bkClose').addEventListener('click',()=>$('dlg').close());
+
+render();
+}
+</script>
+</body>
+</html>
