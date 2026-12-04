@@ -463,9 +463,18 @@ async function pull(){
     const f=g.files&&g.files[FILE];
     let remote=null;
     if(f){remote=JSON.parse(f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content)}
-    if(remote&&(remote.updatedAt||0)>(S.updatedAt||0)){
-      const step=S.step;S=Object.assign({items:[],plan:[],doneTotal:0},remote,{step});save(false);render();
-    }else if(!remote||(S.updatedAt||0)>(remote.updatedAt||0)){await push(true)}
+    const lu=S.updatedAt||0,ru=(remote&&remote.updatedAt)||0,step=S.step;
+    const take=r=>{S=Object.assign({items:[],plan:[],doneTotal:0},r,{step})};
+    if(!remote||(!ru&&lu)||(!ru&&!lu&&S.items.length>=(remote.items||[]).length)){
+      // remote missing or never stamped: this device's copy wins
+      if(!lu)S.updatedAt=Date.now();save(false);await push(true);
+    }else if(!lu&&ru&&S.items.length){
+      // old unsynced data here + a synced copy online: merge, keep both
+      const names=new Set((remote.items||[]).map(i=>i.text));const extra=S.items.filter(i=>!names.has(i.text));
+      take(remote);S.items.push(...extra);S.updatedAt=Date.now();save(false);render();await push(true);
+    }else if(ru>lu||(!ru&&!lu)){
+      take(remote);if(!ru)S.updatedAt=Date.now();save(false);render();if(!ru)await push(true);
+    }else if(lu>ru){await push(true)}
     ready=true;setState('已同步 '+hm());
   }catch(e){setState('同步失敗：'+e.message)}
   busy=false;
