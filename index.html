@@ -162,6 +162,8 @@ dialog textarea{min-height:140px;font-size:14px}
 <footer>
   <button class="btn sm" id="askClaude">請 Claude 幫我整理</button>
   <button class="btn sm" id="backup">備份／還原</button>
+  <button class="btn sm" id="syncBtn">同步</button>
+  <span class="hint" id="syncState" style="margin:0;align-self:center"></span>
 </footer>
 
 <dialog id="dlg">
@@ -179,6 +181,19 @@ dialog textarea{min-height:140px;font-size:14px}
   <div class="row2" style="margin-top:14px"><button class="btn sm" id="edSplit">拆開成各自一件</button><button class="btn sm" id="edDel">刪除</button></div>
   <div class="row2"><button class="btn sm grow" id="edCancel">取消</button><button class="btn sm dark grow" id="edSave">儲存</button></div>
 </dialog>
+<dialog id="sy">
+  <h3 style="margin:0 0 8px">手機和電腦同步</h3>
+  <p class="hint" style="margin:0 0 10px">清單會存到你 GitHub 帳號裡一個不公開的 Gist。每台裝置第一次都要貼上同一組金鑰，之後會自動同步。</p>
+  <ol class="hint" style="margin:0 0 10px;padding-left:20px">
+    <li>第一次：打開 <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=six-things" target="_blank" rel="noopener">這個連結</a>，Expiration 選 No expiration，拉到最下面按 Generate token，複製產生的金鑰。</li>
+    <li>把金鑰貼在下面，按「開始同步」。</li>
+    <li>另一台裝置也貼同一組金鑰，就會自動找到同一份清單。</li>
+  </ol>
+  <input id="syTok" class="ein" type="password" placeholder="ghp_ 開頭的金鑰" autocomplete="off" aria-label="GitHub 金鑰">
+  <p class="hint" id="syInfo"></p>
+  <div class="row2"><button class="btn sm dark grow" id="syGo">開始同步</button><button class="btn sm" id="syNow">立即同步</button></div>
+  <div class="row2"><button class="btn sm" id="syOff">這台停止同步</button><button class="btn sm grow" id="syClose">關閉</button></div>
+</dialog>
 <div id="toast"></div>
 
 <script>
@@ -186,7 +201,7 @@ dialog textarea{min-height:140px;font-size:14px}
 const KEY='ivylee.v1', NAMES={1:'倒出來',2:'選六件',3:'排順序',4:'一件一件做'};
 let S={items:[],plan:[],step:1,doneTotal:0};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=(touch=true)=>{if(touch)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(touch&&typeof queuePush==='function')queuePush()};
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -222,7 +237,7 @@ function addRaw(raw){
   save();render();return got.length;
 }
 
-function go(n){S.step=n;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function go(n){S.step=n;save(false);render();window.scrollTo({top:0,behavior:'smooth'})}
 
 function render(){
   S.plan=S.plan.filter(byId);
@@ -415,6 +430,61 @@ $('askClaude').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(p);toast('已複製，貼到 Claude 對話裡')}
   catch(_){$('bk').value=p;$('dlg').showModal();toast('請手動複製這段')}
 });
+
+// ---- GitHub Gist sync ----
+const SK='ivylee.sync',FILE='six-things.json',DESC='six-things-sync';
+let SY={};try{SY=JSON.parse(localStorage.getItem(SK)||'{}')}catch(_){}
+const saveSY=()=>{try{localStorage.setItem(SK,JSON.stringify(SY))}catch(_){}};
+let pushT=null,busy=false,ready=false;
+const setState=(m)=>{$('syncState').textContent=m;$('syInfo').textContent=SY.token?('狀態：'+m):'這台裝置還沒設定同步。'};
+const hm=()=>new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+  if(r.status===401)throw new Error('金鑰無效或過期');
+  if(!r.ok)throw new Error('GitHub 回應 '+r.status);
+  return r.json();
+}
+const payload=()=>{const o={...S};delete o.step;return JSON.stringify(o)};
+async function findOrCreate(){
+  for(let page=1;page<=5;page++){
+    const list=await gh('/gists?per_page=100&page='+page);
+    const g=list.find(x=>x.files&&x.files[FILE]);if(g)return g.id;
+    if(list.length<100)break;
+  }
+  const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:DESC,public:false,files:{[FILE]:{content:payload()}}})});
+  return g.id;
+}
+async function pull(){
+  if(!SY.token)return;
+  busy=true;setState('同步中…');
+  try{
+    if(!SY.gist){SY.gist=await findOrCreate();saveSY()}
+    const g=await gh('/gists/'+SY.gist);
+    const f=g.files&&g.files[FILE];
+    let remote=null;
+    if(f){remote=JSON.parse(f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content)}
+    if(remote&&(remote.updatedAt||0)>(S.updatedAt||0)){
+      const step=S.step;S=Object.assign({items:[],plan:[],doneTotal:0},remote,{step});save(false);render();
+    }else if(!remote||(S.updatedAt||0)>(remote.updatedAt||0)){await push(true)}
+    ready=true;setState('已同步 '+hm());
+  }catch(e){setState('同步失敗：'+e.message)}
+  busy=false;
+}
+async function push(inner){
+  if(!SY.token||!SY.gist)return;
+  if(!inner)setState('同步中…');
+  try{await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[FILE]:{content:payload()}}})});if(!inner)setState('已同步 '+hm())}
+  catch(e){setState('同步失敗：'+e.message)}
+}
+function queuePush(){if(!SY.token||!ready)return;clearTimeout(pushT);setState('等待同步…');pushT=setTimeout(()=>push(),1500)}
+$('syncBtn').addEventListener('click',()=>{$('syTok').value='';setState($('syncState').textContent||'');$('sy').showModal()});
+$('syGo').addEventListener('click',async()=>{const t=$('syTok').value.trim();if(!t){toast('先貼上金鑰');return}
+  SY={token:t};saveSY();ready=false;await pull();if(ready){toast('同步完成');$('sy').close()}});
+$('syNow').addEventListener('click',()=>{if(!SY.token){toast('先設定金鑰');return}pull()});
+$('syOff').addEventListener('click',()=>{SY={};saveSY();ready=false;setState('');toast('這台已停止同步，清單還留在這台')});
+$('syClose').addEventListener('click',()=>$('sy').close());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.token&&!busy)pull()});
+if(SY.token)pull();else setState('');
 
 $('backup').addEventListener('click',()=>{$('bk').value=JSON.stringify(S);$('dlg').showModal()});
 $('bkCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('bk').value);toast('已複製')}catch(_){$('bk').select();toast('請長按全選複製')}});
