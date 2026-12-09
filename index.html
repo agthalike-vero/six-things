@@ -296,28 +296,28 @@ function renderDo(){
     h+=`<p class="sub">回到 ① 把事情倒出來，挑六件，排好順序。</p><button class="btn dark" data-go="1">去 ①</button>`;
   }
   if(plan.length){
-    h+=`<h3 style="margin:26px 0 6px">今天的清單</h3><ul class="done-l">${plan.map((i,k)=>`<li class="${i.done?'d':''}"><b>${k+1}</b>${esc(i.text)}</li>`).join('')}</ul>
-    <div class="row2" style="margin-top:16px"><button class="btn dark grow" id="close">收工：沒做完的留到明天</button></div>`;
+    h+=`<h3 style="margin:26px 0 6px">今天的順序</h3><p class="hint" style="margin:0 0 8px">拖曳 ⠿ 或按 ↑↓ 就能換順序，目前做的會跟著變。</p><div id="doOrder">${plan.map((i,k)=>`<div class="row" data-id="${i.id}"><div class="rh"><button class="handle" aria-label="拖曳排序">⠿</button><span class="n">${k+1}</span><span class="t" style="${i.done?'text-decoration:line-through;color:var(--mute)':''}">${esc(i.text)}</span><button class="mini" data-up="${i.id}" aria-label="往上">↑</button><button class="mini" data-down="${i.id}" aria-label="往下">↓</button></div></div>`).join('')}</div>`;
+    h+=`<div class="row2" style="margin-top:16px"><button class="btn dark grow" id="close">收工：沒做完的留到明天</button></div>`;
   }
   h+=`<p class="hint" style="margin-top:14px">用這個方法累計完成：<b>${S.doneTotal}</b> 件</p>`;
   $('doWrap').innerHTML=h;
+  bindDrag('doOrder');
 }
 
-function bindDrag(){
-  const list=$('order');
+function bindDrag(id='order'){
+  const list=$(id);if(!list)return;
   list.querySelectorAll('.handle').forEach(hd=>{
     hd.addEventListener('pointerdown',e=>{
       e.preventDefault();
       const row=hd.closest('.row');row.classList.add('drag');
-      try{hd.setPointerCapture(e.pointerId)}catch(_){}
       const move=ev=>{
         const rows=[...list.querySelectorAll('.row:not(.drag)')];let before=null;
         for(const r of rows){const b=r.getBoundingClientRect();if(ev.clientY<b.top+b.height/2){before=r;break}}
         before?list.insertBefore(row,before):list.appendChild(row);
       };
-      const up=()=>{hd.removeEventListener('pointermove',move);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);
+      const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
         row.classList.remove('drag');S.plan=[...list.querySelectorAll('.row')].map(r=>r.dataset.id);save();render()};
-      hd.addEventListener('pointermove',move);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+      document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
     });
   });
 }
@@ -351,6 +351,7 @@ document.addEventListener('click',e=>{
     else S.plan.push(d.pick)}
   else if(d.unpick){S.plan=S.plan.filter(x=>x!==d.unpick)}
   else if(d.up){const k=S.plan.indexOf(d.up);if(k>0){S.plan.splice(k,1);S.plan.splice(k-1,0,d.up)}}
+  else if(d.down){const k=S.plan.indexOf(d.down);if(k>-1&&k<S.plan.length-1){S.plan.splice(k,1);S.plan.splice(k+1,0,d.down)}}
   else if(d.tog){t.closest('.row').classList.toggle('open');return}
   else if(d.dels){const[a,b]=d.dels.split(':');const i=byId(a);i.steps=i.steps.filter(s=>s.id!==b);save();render();document.querySelector(`.row[data-id="${a}"]`)?.classList.add('open');return}
   else if(d.chk){const[a,b]=d.chk.split(':');const s=byId(a).steps.find(s=>s.id===b);s.d=!s.d}
